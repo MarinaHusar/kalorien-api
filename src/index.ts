@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { pool } from "./db";
 
 const app = express();
 
@@ -12,7 +13,16 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
-
+// Temporärer Test: fragt die Uhrzeit der Datenbank ab
+app.get("/api/db-test", async (_req, res) => {
+  try {
+    const result = await pool.query("SELECT NOW() AS time");
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Datenbank nicht erreichbar" });
+  }
+});
 const port = 3000;
 app.listen(port, () => {
   console.log(`Server läuft auf http://localhost:${port}`);
