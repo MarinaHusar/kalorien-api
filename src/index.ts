@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { pool } from "./db";
+import { authRouter } from "./auth";
 
 const app = express();
 
@@ -8,6 +9,7 @@ const app = express();
 app.use(cors());
 // Liest JSON aus dem Body der Anfragen
 app.use(express.json());
+app.use("/api/auth", authRouter);
 
 // Einfacher Test, ob der Server läuft
 app.get("/api/health", (_req, res) => {
