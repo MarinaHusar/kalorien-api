@@ -1,6 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { pool } from "./db";
+import jwt from "jsonwebtoken";
 
 export const authRouter = Router();
 
@@ -31,5 +32,40 @@ authRouter.post("/register", async (req, res) => {
     }
     console.error(error);
     res.status(500).json({ error: "Registrierung fehlgeschlagen" });
+  }
+});
+// Anmeldung: prüft E-Mail und Passwort und gibt ein Token zurück
+authRouter.post("/login", async (req, res) => {
+  const { email, password } = req.body ?? {};
+
+  if (!email || !password) {
+    res.status(400).json({ error: "E-Mail und Passwort erforderlich" });
+    return;
+  }
+
+  try {
+    const result = await pool.query(
+      "SELECT id, email, password_hash FROM users WHERE email = $1",
+      [email.toLowerCase()],
+    );
+    const user = result.rows[0];
+    // Vergleicht das eingegebene Passwort mit dem gespeicherten Hash
+    const valid = user && (await bcrypt.compare(password, user.password_hash));
+
+    if (!valid) {
+      // Absichtlich dieselbe Meldung für beide Fälle
+      res.status(401).json({ error: "E-Mail oder Passwort falsch" });
+      return;
+    }
+
+    const token = jwt.sign(
+      { userId: user.id },
+      process.env.JWT_SECRET as string,
+      { expiresIn: "7d" },
+    );
+    res.json({ token });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Anmeldung fehlgeschlagen" });
   }
 });
