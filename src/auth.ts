@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { pool } from "./db";
 import jwt from "jsonwebtoken";
+import { requireAuth, AuthRequest } from "./middleware";
 
 export const authRouter = Router();
 
@@ -68,4 +69,11 @@ authRouter.post("/login", async (req, res) => {
     console.error(error);
     res.status(500).json({ error: "Anmeldung fehlgeschlagen" });
   }
+});
+// Geschützte Route: gibt den angemeldeten Benutzer zurück
+authRouter.get("/me", requireAuth, async (req: AuthRequest, res) => {
+  const result = await pool.query("SELECT id, email FROM users WHERE id = $1", [
+    req.userId,
+  ]);
+  res.json(result.rows[0]);
 });
